@@ -34,36 +34,82 @@ if (menuToggle && menuContainer) {
 }
 
 
-// Hide booking success message after 5 seconds
+/* ==========================
+   THEME SWITCH
+========================== */
 
-const bookingSuccess = document.querySelector('.booking-success');
+const themeToggle = document.querySelector('.theme-toggle');
 
-if (bookingSuccess) {
+function luxuryApplyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+
+    if (themeToggle) {
+        themeToggle.setAttribute(
+            'aria-label',
+            theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'
+        );
+    }
+}
+
+if (themeToggle) {
+
+    luxuryApplyTheme(
+        document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'
+    );
+
+    themeToggle.addEventListener('click', () => {
+
+        const next =
+            document.documentElement.getAttribute('data-theme') === 'light'
+                ? 'dark'
+                : 'light';
+
+        luxuryApplyTheme(next);
+
+        try {
+            localStorage.setItem('luxury-theme', next);
+        } catch (e) {}
+
+    });
+
+}
+
+
+/* ==========================
+   BOOKING NOTICES
+   Success notices fade out after 8s (paused while hovered).
+   Error notices stay until dismissed so they can be read.
+========================== */
+
+function luxuryHideNotice(notice) {
+    notice.classList.add('is-hiding');
 
     setTimeout(() => {
-
-        bookingSuccess.style.opacity = '0';
-
-        setTimeout(() => {
-            bookingSuccess.style.display = 'none';
-        }, 500);
-
-    }, 5000);
-
+        notice.remove();
+    }, 500);
 }
 
-const bookingError = document.querySelector('.booking-error');
+document.querySelectorAll('.booking-notice').forEach((notice) => {
 
-if (bookingError) {
-    setTimeout(function () {
-        bookingError.style.opacity = '0';
-        bookingError.style.transform = 'translateY(-10px)';
+    const closeButton = notice.querySelector('.booking-notice__close');
 
-        setTimeout(function () {
-            bookingError.remove();
-        }, 400);
-    }, 4000);
-}
+    if (closeButton) {
+        closeButton.addEventListener('click', () => luxuryHideNotice(notice));
+    }
+
+    if (!notice.classList.contains('booking-success')) {
+        return;
+    }
+
+    let timer = setTimeout(() => luxuryHideNotice(notice), 8000);
+
+    notice.addEventListener('mouseenter', () => clearTimeout(timer));
+
+    notice.addEventListener('mouseleave', () => {
+        timer = setTimeout(() => luxuryHideNotice(notice), 3000);
+    });
+
+});
 
 /* ==========================
    BOOKING STATUS AJAX
@@ -201,3 +247,83 @@ if (adminBookingType && adminHomeAddress) {
     });
 
 }
+
+/* ==========================
+   SCROLL REVEAL
+   Sections and cards fade up as they enter the viewport.
+   Classes are removed afterwards so hover effects work normally.
+========================== */
+
+(function () {
+
+    if (
+        !('IntersectionObserver' in window) ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+        return;
+    }
+
+    const selectors = [
+        'main .section-subtitle',
+        'main .section-title',
+        'main .section-text',
+        '.about-image',
+        '.about-content',
+        '.service-card',
+        '.gallery-item',
+        '.team-card',
+        '.pricing-item',
+        '.contact-item',
+        '.contact-map',
+        '.booking-form',
+        '.booking-info'
+    ];
+
+    const items = Array.from(
+        document.querySelectorAll(selectors.join(','))
+    ).filter((el) => !el.closest('.hero'));
+
+    if (!items.length) {
+        return;
+    }
+
+    document.documentElement.classList.add('js-reveal');
+
+    items.forEach((el) => {
+        el.classList.add('reveal');
+
+        // Stagger siblings in grids/lists.
+        const siblings = Array.from(el.parentElement.children)
+            .filter((child) => child.classList.contains('reveal'));
+        const index = siblings.indexOf(el);
+
+        if (index > 0) {
+            el.style.transitionDelay = (Math.min(index, 5) * 90) + 'ms';
+        }
+    });
+
+    const observer = new IntersectionObserver((entries) => {
+
+        entries.forEach((entry) => {
+
+            if (!entry.isIntersecting) {
+                return;
+            }
+
+            const el = entry.target;
+
+            el.classList.add('is-visible');
+            observer.unobserve(el);
+
+            setTimeout(() => {
+                el.classList.remove('reveal', 'is-visible');
+                el.style.transitionDelay = '';
+            }, 1500);
+
+        });
+
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+    items.forEach((el) => observer.observe(el));
+
+})();

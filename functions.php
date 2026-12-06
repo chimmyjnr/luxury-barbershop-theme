@@ -12,8 +12,17 @@ if (! defined('ABSPATH')) {
 function luxury_barbershop_enqueue_styles() {
 
     wp_enqueue_style(
+        'luxury-barbershop-fonts',
+        'https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap',
+        array(),
+        null
+    );
+
+    wp_enqueue_style(
         'luxury-barbershop-style',
-        get_stylesheet_uri()
+        get_stylesheet_uri(),
+        array('luxury-barbershop-fonts'),
+        filemtime(get_stylesheet_directory() . '/style.css')
     );
 
     wp_enqueue_style('dashicons');
@@ -22,7 +31,7 @@ function luxury_barbershop_enqueue_styles() {
         'luxury-barbershop-script',
         get_template_directory_uri() . '/assets/js/main.js',
         array(),
-        '1.0',
+        filemtime(get_template_directory() . '/assets/js/main.js'),
         true
     );
 
@@ -2334,7 +2343,7 @@ function luxury_barbershop_submit_booking() {
     ) {
 
         wp_safe_redirect(
-            $booking_url . '?booking=closed'
+            add_query_arg('booking', 'closed', $booking_url)
         );
 
         exit;
@@ -2377,7 +2386,7 @@ function luxury_barbershop_submit_booking() {
     if ($existing_booking->have_posts()) {
 
         wp_safe_redirect(
-            $booking_url . '?booking=unavailable'
+            add_query_arg('booking', 'unavailable', $booking_url)
         );
 
         exit;

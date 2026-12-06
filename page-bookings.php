@@ -6,57 +6,85 @@
 
         <?php
             $error_messages = array(
-                'name'    => 'Please enter your name.',
-                'email'   => 'Please enter your email address.',
-                'phone'   => 'Please enter your phone number.',
-                'service' => 'Please select a service.',
-                'barber'  => 'Please select a barber.',
-                'date'    => 'Please select a booking date.',
-                'time'    => 'Please select a booking time.'
+                'name'             => 'Please enter your name.',
+                'email'            => 'Please enter your email address.',
+                'phone'            => 'Please enter your phone number.',
+                'service'          => 'Please select a service.',
+                'barber'           => 'Please select a barber.',
+                'date'             => 'Please select a valid booking date.',
+                'time'             => 'Please select a valid booking time.',
+                'appointment_type' => 'Please choose an appointment type.',
+                'address'          => 'Please enter your home address for a home service appointment.'
             );
 
-            if (isset($_GET['booking_error']) && array_key_exists($_GET['booking_error'], $error_messages)) : ?>
+            $booking_error = isset($_GET['booking_error']) ? sanitize_key(wp_unslash($_GET['booking_error'])) : '';
+            $booking_state = isset($_GET['booking']) ? sanitize_key(wp_unslash($_GET['booking'])) : '';
+            $payment_state = isset($_GET['payment']) ? sanitize_key(wp_unslash($_GET['payment'])) : '';
 
-                <div class="booking-error">
-                    <strong>Booking Error</strong>
-                    <p><?php echo esc_html($error_messages[$_GET['booking_error']]); ?></p>
-                </div>
+            $notice = null;
 
-            <?php elseif (isset($_GET['booking']) && $_GET['booking'] === 'success') : ?>
+            if ($booking_error && array_key_exists($booking_error, $error_messages)) {
+                $notice = array(
+                    'type'    => 'error',
+                    'eyebrow' => 'Just one detail',
+                    'title'   => 'Booking Incomplete',
+                    'text'    => $error_messages[$booking_error]
+                );
+            } elseif ($payment_state === 'success' || $booking_state === 'success') {
+                $notice = array(
+                    'type'    => 'success',
+                    'eyebrow' => 'Payment Confirmed',
+                    'title'   => 'Booking Received',
+                    'text'    => 'Thank you for choosing Luxury Barbershop. Your payment was successful and your appointment request has been received. We\'ll be in touch shortly to confirm your booking.'
+                );
+            } elseif ($payment_state === 'failed') {
+                $notice = array(
+                    'type'    => 'error',
+                    'eyebrow' => 'Payment Not Completed',
+                    'title'   => 'Booking Not Confirmed',
+                    'text'    => 'We couldn\'t verify your payment, so your booking was not completed. Please try again. If you were charged, contact us and we\'ll sort it out.'
+                );
+            } elseif ($booking_state === 'unavailable') {
+                $notice = array(
+                    'type'    => 'error',
+                    'eyebrow' => 'Fully Reserved',
+                    'title'   => 'Time Slot Unavailable',
+                    'text'    => 'Sorry, that barber is already booked for the selected date and time. Please choose another time.'
+                );
+            } elseif ($booking_state === 'closed') {
+                $notice = array(
+                    'type'    => 'error',
+                    'eyebrow' => 'After Hours',
+                    'title'   => 'Outside Business Hours',
+                    'text'    => 'Sorry, the selected time is outside our opening hours. Please choose a time during business hours.'
+                );
+            }
 
-            <div class="booking-success">
+            if ($notice) :
+                $is_success = $notice['type'] === 'success';
+        ?>
 
-                <strong>Booking Received</strong>
+            <div
+                class="booking-notice <?php echo $is_success ? 'booking-success' : 'booking-error'; ?>"
+                role="<?php echo $is_success ? 'status' : 'alert'; ?>"
+            >
+                <button type="button" class="booking-notice__close" aria-label="Dismiss message">&times;</button>
 
-                <p>
-                    Thank you for choosing Luxury Barbershop.
-                    Your appointment request has been received successfully.
-                    We'll contact you shortly to confirm your booking.
-                </p>
+                <span class="booking-notice__icon" aria-hidden="true">
+                    <?php if ($is_success) : ?>
+                        <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                    <?php else : ?>
+                        <svg viewBox="0 0 24 24"><path d="M12 7v6"/><path d="M12 17h.01"/></svg>
+                    <?php endif; ?>
+                </span>
 
+                <span class="booking-notice__eyebrow"><?php echo esc_html($notice['eyebrow']); ?></span>
+                <strong class="booking-notice__title"><?php echo esc_html($notice['title']); ?></strong>
+                <span class="booking-notice__divider" aria-hidden="true"></span>
+                <p class="booking-notice__text"><?php echo esc_html($notice['text']); ?></p>
             </div>
 
-            <?php elseif (isset($_GET['booking']) && $_GET['booking'] === 'unavailable') : ?>
-
-                <div class="booking-success booking-unavailable">
-                    <strong>Time Slot Unavailable</strong>
-                    <p>
-                        Sorry, that barber is already booked for the selected
-                        date and time. Please choose another time.
-                    </p>
-                </div>
-
-            <?php elseif (isset($_GET['booking']) && $_GET['booking'] === 'closed') : ?>
-
-                <div class="booking-success booking-unavailable">
-                    <strong>Outside Business Hours</strong>
-                    <p>
-                        Sorry, the selected time is outside our opening hours.
-                        Please choose a time during business hours.
-                    </p>
-                </div>
-
-            <?php endif; ?>
+        <?php endif; ?>
 
         <div class="container">
 
